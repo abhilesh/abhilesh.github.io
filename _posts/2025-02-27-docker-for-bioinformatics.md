@@ -80,12 +80,12 @@ Assuming a Debian-based Linux distribution (e.g., Ubuntu):
 - Add your user to the `docker` group to run Docker commands without `sudo`
 
   ```bash
-  sudo usermod -aG docker ${whoami}
+  sudo usermod -aG docker $(whoami)
   ```
 
 - Log out and log back in to apply the changes
 
-**_Note:_** If you do not have `sudo` privileges, you can install Docker using the [official script](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script).
+**_Note:_** Alternatively, you can install Docker using the [official script](https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script).
 
 ```bash
 # Download the Docker installation script
@@ -134,11 +134,11 @@ We will use the popular tool [`samtools`](http://www.htslib.org/) as an example 
 
 1. **Pull a Docker Image**
 
-   Here, we will pull a Docker image for [`samtools`](https://hub.docker.com/r/biocontainers/samtools) from Docker Hub.
+   Here, we will pull a Docker image for [`samtools`](https://quay.io/repository/biocontainers/samtools) from Quay.io.
 
    ```bash
-   # Pull the samtools image from Docker Hub
-   docker pull biocontainers/samtools
+   # Pull the samtools image from Quay.io
+   docker pull quay.io/biocontainers/samtools:1.25--h9dcdb79_0
    ```
 
    This command will download the `samtools` image and its dependencies to your local machine. We can then use the image to create containers.
@@ -149,7 +149,7 @@ We will use the popular tool [`samtools`](http://www.htslib.org/) as an example 
 
    ```bash
    # Run samtools view on a BAM file
-   docker run --rm biocontainers/samtools -v /data_dir:/data samtools view /data/align.bam | head
+   docker run --rm -v /data_dir:/data quay.io/biocontainers/samtools:1.25--h9dcdb79_0 samtools view /data/align.bam
    ```
 
    - `--rm`: Removes the container after execution
@@ -163,7 +163,7 @@ We will use the popular tool [`samtools`](http://www.htslib.org/) as an example 
 
    ```bash
    # Start an interactive shell in the samtools container
-   docker run -it --name samtools_container biocontainers/samtools -v /data_dir:/data /bin/bash
+   docker run -it --name samtools_container -v /data_dir:/data quay.io/biocontainers/samtools:1.25--h9dcdb79_0 /bin/bash
    ```
 
    - `-it`: Starts an interactive terminal session
@@ -185,11 +185,11 @@ We will use the popular tool [`samtools`](http://www.htslib.org/) as an example 
 
 ## Composing Docker Workflows
 
-Docker's real power shines when we use it compose complex workflows with multiple tools. By chaining together containers, we can create reproducible pipelines that can be easily shared and run on different systems.
+Docker's real power shines when we use it to compose complex workflows with multiple tools. By chaining together containers, we can create reproducible pipelines that can be easily shared and run on different systems.
 
-Let's consider the first step of most bioinformatics workflows: quality control of sequencing reads. This step is often performed using tools like [`fastqc`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)<d-footnote><a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" target="_blank">FastQC</a> is a quality control tool that analyzes raw sequence data from high throughout sequencing runs</d-footnote> with results conveniently summarized using tools like [`multiqc`](https://seqera.io/multiqc/)<d-footnote><a href="https://seqera.io/multiqc/" target="_blank">MultiQC</a> aggregates results and quality metrics from multiple bioinformatics analysis reports (often including those from <a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" target="_blank">FastQC</a>) into a single, interactive summary report, facilitating comparison across numerous samples or steps.</d-footnote>. These tools can be run in a Docker container, allowing us to easily check the quality of our sequencing data.
+Let's consider the first step of most bioinformatics workflows: quality control of sequencing reads. This step is often performed using tools like [`fastqc`](https://www.bioinformatics.babraham.ac.uk/projects/fastqc/)<d-footnote><a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" target="_blank">FastQC</a> is a quality control tool that analyzes raw sequence data from high-throughput sequencing runs</d-footnote> with results conveniently summarized using tools like [`multiqc`](https://seqera.io/multiqc/)<d-footnote><a href="https://seqera.io/multiqc/" target="_blank">MultiQC</a> aggregates results and quality metrics from multiple bioinformatics analysis reports (often including those from <a href="https://www.bioinformatics.babraham.ac.uk/projects/fastqc/" target="_blank">FastQC</a>) into a single, interactive summary report, facilitating comparison across numerous samples or steps.</d-footnote>. These tools can be run in a Docker container, allowing us to easily check the quality of our sequencing data.
 
-To try out the pipeline with real data, we can use test FASTQC files from the [nf-core/test-datasets](https://github.com/nf-core/test-datasets) repository that are ideal for quick pipeline tests. We can run the following commands one-by-one on the command line or save them in a `bash` script to download the test data to the `~/docker-bioinf/data/raw_data` directory. You can replace this with any other directory of your choice.
+To try out the pipeline with real data, we can use test FASTQ files from the [nf-core/test-datasets](https://github.com/nf-core/test-datasets) repository that are ideal for quick pipeline tests. We can run the following commands one-by-one on the command line or save them in a `bash` script to download the test data to the `~/docker-bioinf/data/raw_data` directory. You can replace this with any other directory of your choice.
 
 ```bash
 # Create directory for test data
@@ -279,7 +279,7 @@ This `docker-compose.yml` file defines the following key sections:
 - `fastqc`: and `multiqc`: These are our service definitions.
   - `image`: Specifies the Docker image to use (e.g., `quay.io/biocontainers/fastqc`).
   - `volumes`: Mounts a local directory (`~/docker-bioinf/data`) to the container's `/data` directory
-  - `entrypoint`: Sets the entrypoint for the container to `bash -c`, allowing us to run multiple commands in a single container.
+  - `entrypoint`: Sets the entrypoint for the container to `bash -c`, so the `command:` below runs as a single shell command.
   - `command`: Sets the command to run within the container.
 - `depends_on`: This directive is essential for managing the workflow's order of operations.
   - `fastqc`: Indicates that the `multiqc` service relies on the output of the `fastqc` service.
@@ -288,7 +288,7 @@ This `docker-compose.yml` file defines the following key sections:
 To run the pipeline, execute the following command in the same directory as the `docker-compose.yml` file:
 
 ```bash
-docker-compose up
+docker compose up
 ```
 
 > 💡 Tip: If you're re-running the pipeline and want a clean start, use <code>docker compose down</code> to remove the containers, or add the <code>--force-recreate</code> flag when running up (e.g. <code> docker compose up --force-recreate</code>).
@@ -302,16 +302,16 @@ We can create our own custom docker image for the same `fastqc` and `multiqc` pi
 
 ```dockerfile
 # Use lightweight linux base
-FROM debian:bullseye-slim
+FROM debian:bookworm-slim
 
 # Prevent interactive prompts
 ENV DEBIAN_FRONTEND=noninteractive
 
 # Install dependencies
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    openjdk-11-jdk \
+    openjdk-17-jre-headless \
     python3 \
-    python3-pip \
+    python3-venv \
     bash \
     wget \
     unzip \
@@ -328,7 +328,9 @@ RUN wget https://www.bioinformatics.babraham.ac.uk/projects/fastqc/fastqc_v0.12.
     rm fastqc_v0.12.1.zip
 
 # Install MultiQC
-RUN pip3 install --no-cache-dir multiqc
+RUN python3 -m venv /opt/venv && \
+    /opt/venv/bin/pip install --no-cache-dir multiqc==1.35
+ENV PATH="/opt/venv/bin:$PATH"
 
 # Set working directory
 WORKDIR /data
@@ -343,7 +345,7 @@ The `Dockerfile` contains the instructions to build an environment with the tool
 <aside><p>Explore more base image options on <a href="https://docs.docker.com/docker-hub/image-library/trusted-content/#docker-official-images" target="_blank">Docker Hub</a>.</p></aside>
 - `RUN <command>`: Executes a command in the container during the build process. We use this to install dependencies and tools.
 - `WORKDIR <directory>`: Sets the working directory inside the container. This is where the commands will be executed.
-- `ENTRYPOINT <command>`: Sets the default command to run when the container starts. In this case, we set it to `bash -c` to allow us to run multiple commands.
+- `ENTRYPOINT <command>`: Sets a command that always runs when the container starts; anything after the image name is passed to it. Here we use `bash -c`, so we can pass commands as a single quoted string.
 
 A complete list of Dockerfile instructions can be found in the [Dockerfile reference](https://docs.docker.com/engine/reference/builder/).
 
@@ -354,18 +356,18 @@ Next, we build the Docker image using the `docker build` command. The `-t` flag 
 docker build -t my_fastqc_multiqc .
 ```
 
-Once the image is built, we can run it using the same commands as before. The only difference is that we will use our custom image name instead of the pre-built one.
+Once the image is built, we can run it with our custom image name. Since the entrypoint is already `bash -c`, we simply pass each command as a quoted string.
 
 ```bash
 mkdir -p ~/docker-bioinf/data/qc_reports
 
 # Run FastQC on all FASTQ files in the raw_data directory
 docker run --rm -v ~/docker-bioinf/data:/data my_fastqc_multiqc \
-  bash -c 'mkdir -p /data/qc_reports && fastqc /data/raw_data/*.fastq.gz -o /data/qc_reports'
+  'fastqc /data/raw_data/*.fastq.gz -o /data/qc_reports'
 
 # Run MultiQC to aggregate FastQC reports
 docker run --rm -v ~/docker-bioinf/data:/data my_fastqc_multiqc \
-  multiqc /data/qc_reports -o /data/qc_reports
+  'multiqc /data/qc_reports -o /data/qc_reports'
 ```
 
 ## Best Practices for Docker in Bioinformatics
@@ -417,11 +419,11 @@ These registries host a large number of pre-built Docker images for bioinformati
 - [The FAIR Guiding Principles](https://www.nature.com/articles/sdata201618)<d-cite key="wilkinson_fair_2016"></d-cite>: The original paper outlining the FAIR principles
 - [Ten Simple Rules for Reproducible Computational Research](https://doi.org/10.1371/journal.pcbi.1000424)<d-cite key="sandve_ten_2013"></d-cite> : A paper outlining ten simple rules for reproducible research in computational biology.
 - [Recommendations for the packaging and containerizing of bioinformatics software](https://f1000research.com/articles/7-742/v2)<d-cite key="gruening_recommendations_2019"></d-cite> : A paper discussing best practices for packaging and containerizing bioinformatics software to ensure reproducibility.
-- ["The Turing Way"](https://book.the-turing-way.org/) : A handbook for reporoducible, ethical and collaborative data science.
+- ["The Turing Way"](https://book.the-turing-way.org/) : A handbook for reproducible, ethical and collaborative data science.
 - [The Open Science Manual](https://arca-dpss.github.io/manual-open-science/): A guide to open science practices, including reproducibility and data sharing.
 
 ## Conclusion
 
-Bioinformatic workflows often suffer from "dependency hell", wherein conflicts between software libraries, incompatible versions and platform-specific quirks can make setting up and running analyses a frustrating experience. Containerization technologies like Docker provide a powerful solution by encapsulating the software and it's dependencies along with any necessary configurations into a single, portable package. This ensures that the analysis runs consistently across different environments, making the workflows more reproducible, scalable, and shareable. Whether you're running a single tool or a complex pipeline, Docker ensures that your research remains reliable and accessible across different environments.
+Bioinformatic workflows often suffer from "dependency hell", wherein conflicts between software libraries, incompatible versions and platform-specific quirks can make setting up and running analyses a frustrating experience. Containerization technologies like Docker provide a powerful solution by encapsulating the software and its dependencies along with any necessary configurations into a single, portable package. This ensures that the analysis runs consistently across different environments, making the workflows more reproducible, scalable, and shareable. Whether you're running a single tool or a complex pipeline, Docker ensures that your research remains reliable and accessible across different environments.
 
 Happy Dockering!
