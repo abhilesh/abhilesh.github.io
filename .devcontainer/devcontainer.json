@@ -8,13 +8,13 @@
   "features": {
     "ghcr.io/rocker-org/devcontainer-features/apt-packages:1": {
       // Removed ruby-full to prevent conflicts with the container's built-in RVM Ruby
-      "packages": "build-essential,imagemagick,inotify-tools,jupyter-nbconvert,procps,zlib1g-dev,python3-pygments,python3-ipython"
+      "packages": "build-essential,imagemagick,inotify-tools,jupyter-nbconvert,procps,zlib1g-dev,python3-pygments,python3-ipython,nodejs,npm"
     },
-    "ghcr.io/devcontainers-extra/features/prettier:1": {},
     "ghcr.io/devcontainers/features/github-cli:1": {}
   },
 
   "postCreateCommand": {
+    "npm-install": "npm ci",
     "bundle-install": "bash -l -c 'gem install --no-document bundler -v $(tail -n 1 Gemfile.lock | tr -d \" \") && bundle install'"
   },
   "postAttachCommand": "bash -l -c './bin/entry_point.sh'",
@@ -33,12 +33,7 @@
 
   "customizations": {
     "vscode": {
-      "extensions": [
-        "esbenp.prettier-vscode",
-        "sissel.shopify-liquid",
-        "yzhang.markdown-all-in-one",
-        "anthropic.claude-code"
-      ],
+      "extensions": ["esbenp.prettier-vscode", "sissel.shopify-liquid", "yzhang.markdown-all-in-one", "anthropic.claude-code"],
       "settings": {
         // use prettier code formatter as default formatter
         "editor.defaultFormatter": "esbenp.prettier-vscode",
